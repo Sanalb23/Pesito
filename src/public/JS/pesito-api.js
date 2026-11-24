@@ -9,6 +9,12 @@
     
     const API_BASE = 'https://pesito-ejyz.onrender.com';
 
+    function handleUnauthorized(status) {
+        if (status === 401 || status === 403) {
+            window.location.href = 'index.html';
+        }
+    }
+
     async function request(endpoint, options = {}) {
         // En local usamos la ruta tal cual (ej: /users/me, /friends), 
         // si en Render necesitás /api, podés ajustarlo acá si hace falta.
@@ -36,6 +42,7 @@
         }
 
         if (!response.ok) {
+            handleUnauthorized(response.status);
             const error = new Error(result.message || `Error del servidor (${response.status})`);
             error.status = response.status;
             throw error;
