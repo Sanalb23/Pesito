@@ -80,7 +80,8 @@
                             class="ph ph-arrow-left"></i>&nbsp;Volver al menú</button>
 
                     <!-- CARGANDO DATOS INICIALES -->
-                    <section class="mr-card mr-card-center" id="mr-setup-loading" role="status" aria-live="polite" hidden>
+                    <section class="mr-card mr-card-center" id="mr-setup-loading" role="status" aria-live="polite"
+                        hidden>
                         <div class="mr-spinner"></div>
                         <h2>Cargando <span>juegos y jugadores</span></h2>
                         <p>Estamos trayendo los juegos y tu lista de amigos...</p>
@@ -90,7 +91,8 @@
                     <section class="mr-card mr-card-center" id="mr-setup-error" role="alert" hidden>
                         <i class="ph ph-warning-circle mr-error-icon"></i>
                         <h2>No se pudieron <span>cargar</span></h2>
-                        <p id="mr-setup-error-message">Hubo un problema al cargar los juegos y amigos. Inténtalo de nuevo.</p>
+                        <p id="mr-setup-error-message">Hubo un problema al cargar los juegos y amigos. Inténtalo de
+                            nuevo.</p>
                         <button type="button" class="analize-button" id="mr-setup-retry-button">Reintentar</button>
                     </section>
 
@@ -186,7 +188,8 @@
                     </section>
 
                     <!-- CARGANDO DATOS / EQUIPOS (CARGA MANUAL) -->
-                    <section class="mr-card mr-card-center" id="mr-teams-loading" role="status" aria-live="polite" hidden>
+                    <section class="mr-card mr-card-center" id="mr-teams-loading" role="status" aria-live="polite"
+                        hidden>
                         <div class="mr-spinner"></div>
                         <h2>Cargando <span>equipos</span></h2>
                         <p>Estamos preparando los datos y equipos para el partido...</p>
@@ -812,35 +815,24 @@
                 <h2>Soundtrack <span>Pesito</span></h2>
             </div>
 
-            <!-- Reproductor actual -->
-            <div class="mp-player">
-                <div class="mp-now-playing">
-                    <div class="mp-cover">
-                        <i class="ph ph-music-note"></i>
-                    </div>
-                    <div class="mp-track-info">
-                        <strong id="np-title">Selecciona una canción</strong>
-                        <div class="mp-eq" id="np-eq" aria-hidden="true">
-                            <span></span><span></span><span></span><span></span>
+            <!-- BUSCADOR Y FILTROS POR CATEGORÍA -->
+            <div class="notifications-search-and-filters">
+                <form id="notification-search-form" onsubmit="event.preventDefault();">
+                    <div class="search-container">
+                        <i class="ph ph-funnel"></i>
+                        <div class="search-div">
+                            <input type="text" id="notification-search-input" placeholder="Filtrar notificación...">
+                            <button type="button" class="clear-search-btn" id="clear-notification-search" title="Limpiar"><i class="ph ph-x"></i></button>
                         </div>
                     </div>
                 </div>
 
-                <div class="mp-progress">
-                    <span class="mp-time" id="current-time">0:00</span>
-                    <div class="mp-progress-bar" id="progress-bar" role="slider" aria-label="Progreso de la canción" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
-                        <div class="mp-progress-fill" id="progress-fill"></div>
-                    </div>
-                    <span class="mp-time" id="total-time">0:00</span>
-                </div>
-
-                <div class="mp-controls">
-                    <button type="button" class="mp-control-btn" id="btn-prev" title="Anterior"><i
-                            class="ph ph-skip-back"></i></button>
-                    <button type="button" class="mp-control-btn mp-play-btn" id="btn-play" title="Reproducir"><i
-                            class="ph ph-play"></i></button>
-                    <button type="button" class="mp-control-btn" id="btn-next" title="Siguiente"><i
-                            class="ph ph-skip-forward"></i></button>
+                <div class="notification-tabs">
+                    <button type="button" class="notification-tab active" data-filter="all">Todas</button>
+                    <button type="button" class="notification-tab" data-filter="unread">No leídas <span class="tab-counter" id="unread-count-pill">3</span></button>
+                    <button type="button" class="notification-tab" data-filter="match">Partidos</button>
+                    <button type="button" class="notification-tab" data-filter="friend">Amigos</button>
+                    <button type="button" class="notification-tab" data-filter="system">Sistema</button>
                 </div>
             </div>
 

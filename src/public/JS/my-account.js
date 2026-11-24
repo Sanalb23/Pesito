@@ -81,35 +81,61 @@
             return;
         }
 
-        const passwordRules = window.pesitoPasswordRules;
-        if (passwordRules && !passwordRules.isValid(newPassword)) {
-            alert(passwordRules.message);
-            return;
-        }
-
         try {
-            await api.users.changePassword({
-                currentPassword: currentPassword,
-                newPassword: newPassword
+            const response = await fetch(`${base_url}/users/me/change-password`, {
+                method: 'PATCH',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    currentPassword: currentPassword,
+                    newPassword: newPassword
+                }),
+                credentials: 'include'
             });
+
+            const data = await response.json().catch(() => null);
+
+            if (!response.ok) {
+                throw new Error(data?.message || `Error del servidor (${response.status})`);
+            }
+
+
             alert('Contraseña actualizada correctamente.');
             document.querySelector('#ma-password-form').reset();
         } catch (error) {
-            console.error('Error al cambiar contraseña:', error);
+            console.error(error);
             const isSystemError = !error.status || error.status >= 500;
-            const fallback = 'No se pudo cambiar la contraseña. Verifica que tu contraseña actual sea correcta.';
+            const fallback = error.message || 'No se pudo cambiar la contraseña.';
             alert(isSystemError ? `Error: ${error.message || fallback}` : (error.message || fallback));
         }
     }
 
-    function handleDeleteAccount() {
+    async function handleDeleteAccount() {
         const confirmed = confirm('¿Estás seguro de que quieres eliminar tu cuenta? Esta acción no se puede deshacer y borrará todos tus datos permanentemente.');
 
         if (confirmed) {
             const doubleConfirmed = confirm('Esta es tu última oportunidad. ¿Realmente quieres eliminar tu cuenta?');
 
             if (doubleConfirmed) {
-                alert('La eliminación de cuenta todavía no está disponible.');
+                try {
+                    const response = await fetch(`${base_url}/users/me`, {
+                        method: 'DELETE',
+                        credentials: 'include'
+                    });
+
+                    const data = await response.json().catch(() => null);
+
+                    if (!response.ok) {
+                        throw new Error(data?.message || `Error del servidor (${response.status})`);
+                    }
+
+                    alert('Cuenta eliminada correctamente.');
+                    window.location.href = '/index.html';
+                } catch (error) {
+                    console.error(error);
+                    alert(error.message || 'No se pudo eliminar la cuenta.');
+                }
             }
         }
     }
