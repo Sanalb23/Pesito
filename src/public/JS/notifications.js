@@ -80,7 +80,7 @@
         } else if (notification.type === 'match_request') {
             actions = `
                 <div class="nt-actions">
-                    <button type="button" class="analize-button accept-match-btn" data-notification-id="${notification.id}">Confirmar partido</button>
+                    <button type="button" class="analize-button accept-match-btn" data-notification-id="${notification.id}" data-match-id="${notification.match_id}" data-sender-id="${notification.sender_id}">Confirmar partido</button>
                     <button type="button" class="nt-reject-button reject-match-btn" data-notification-id="${notification.id}">Rechazar</button>
                 </div>
             `;
@@ -219,11 +219,23 @@
         try {
             await window.pesitoApi.friends.acceptFriendRequest(senderId);
             alert('Solicitud de amistad aceptada.');
-            markAsRead(notificationId);
+            await deleteNotification(notificationId);
             loadNotifications();
         } catch (error) {
             console.error('Error al aceptar solicitud de amistad:', error);
             alert(`Error al aceptar la solicitud: ${error.message || 'intentá de nuevo.'}`);
+        }
+    }
+
+    async function acceptMatchRequest(matchId, senderId, notificationId) {
+        try {
+            await window.pesitoApi.matches.confirmMatch(matchId, senderId);
+            alert('Partido confirmado.');
+            await deleteNotification(notificationId);
+            loadNotifications();
+        } catch (error) {
+            console.error('Error al confirmar partido:', error);
+            alert(`Error al confirmar el partido: ${error.message || 'intentá de nuevo.'}`);
         }
     }
 
@@ -257,11 +269,12 @@
             deleteNotification(notificationId);
         }
 
-        // Aceptar partido
+        // Confirmar partido
         if (e.target.classList.contains('accept-match-btn')) {
             const notificationId = e.target.dataset.notificationId;
-            alert('La confirmación de partidos todavía no está disponible.');
-            markAsRead(notificationId);
+            const matchId = e.target.dataset.matchId;
+            const senderId = e.target.dataset.senderId;
+            acceptMatchRequest(matchId, senderId, notificationId);
         }
 
         // Rechazar partido

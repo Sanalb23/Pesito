@@ -27,6 +27,7 @@
     position: relative;
     width: 46px;
     height: 46px;
+    padding: 0;
     align-items: center;
     justify-content: center;
     background-color: black;
@@ -461,7 +462,6 @@
     .mobile-bell {
         width: 36px;
         height: 36px;
-        margin-top: 40px;
         font-size: 20px;
     }
 }

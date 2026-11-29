@@ -31,8 +31,12 @@
     const recentList = document.querySelector('#us-recent-list');
     const averagesSection = document.querySelector('#us-averages');
     const compareContainer = document.querySelector('#us-compare');
+    const evolutionSection = document.querySelector('#us-evolution');
+    const evolutionNote = document.querySelector('#us-evolution-note');
+    const evolutionCanvas = document.querySelector('#us-evolution-chart');
 
     let latestRequestId = 0;
+    let evolutionChart = null;
 
 
     function showState(stateName) {
@@ -67,6 +71,15 @@
             return EMPTY_VALUE;
         }
         return date.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    }
+
+    function formatShortDate(isoDate) {
+        const date = new Date(isoDate);
+
+        if (Number.isNaN(date.getTime())) {
+            return '';
+        }
+        return date.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' });
     }
 
     function percentOf(part, total) {
@@ -235,7 +248,71 @@
     }
 
 
-    function renderUserStats({ stats, averages }) {
+    const EVOLUTION_POINT_COLORS = {
+        win: 'rgb(76, 175, 80)',
+        draw: 'rgb(150, 150, 148)',
+        loss: 'rgb(229, 83, 83)'
+    };
+
+    function renderEvolution(evolution) {
+        const hasData = evolution.points.length >= 2;
+
+        if (evolutionChart) {
+            evolutionChart.destroy();
+            evolutionChart = null;
+        }
+
+        evolutionSection.hidden = !hasData || typeof Chart === 'undefined';
+        if (!hasData || typeof Chart === 'undefined') {
+            return;
+        }
+
+        evolutionNote.textContent = `Últimos ${formatNumber(evolution.points.length)} partidos`;
+
+        evolutionChart = new Chart(evolutionCanvas, {
+            type: 'line',
+            data: {
+                labels: evolution.labels.map(formatShortDate),
+                datasets: [{
+                    label: 'Forma',
+                    data: evolution.points,
+                    borderColor: 'rgb(255, 235, 59)',
+                    backgroundColor: 'rgba(255, 235, 59, 0.12)',
+                    fill: true,
+                    tension: 0.3,
+                    borderWidth: 3,
+                    pointRadius: 5,
+                    pointHoverRadius: 7,
+                    pointBackgroundColor: evolution.results.map((result) => EVOLUTION_POINT_COLORS[result] || EVOLUTION_POINT_COLORS.draw)
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            title: (items) => items[0].label,
+                            label: (item) => `Forma: ${item.parsed.y > 0 ? '+' : ''}${item.parsed.y}`
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        ticks: { color: 'rgb(185, 185, 185)', maxRotation: 0, autoSkip: true },
+                        grid: { color: 'rgba(255, 255, 255, 0.05)' }
+                    },
+                    y: {
+                        ticks: { color: 'rgb(185, 185, 185)', stepSize: 1 },
+                        grid: { color: 'rgba(255, 255, 255, 0.05)' }
+                    }
+                }
+            }
+        });
+    }
+
+    function renderUserStats({ stats, averages, evolution }) {
         setFields({
             ...renderProfile(stats.user),
             ...renderSummary(stats.summary),
@@ -243,11 +320,12 @@
             ...renderAverages(averages)
         });
         renderRecentMatches(stats.recent_matches);
+        renderEvolution(evolution);
     }
 
     async function loadMatchDetails(matchIds) {
         try {
-            return await api.matches.getMatchesDetails(matchIds);
+            return await api.matches.getMatchDetails(matchIds);
         } catch (error) {
             console.error('No se pudieron cargar las estadísticas de los partidos:', error);
             return [];
@@ -262,8 +340,9 @@
 
         const stats = calc.buildUserStats(matches, user);
         const details = stats.summary.matches > 0 ? await loadMatchDetails(stats.averageMatchIds) : [];
+        const evolution = calc.buildEvolution(matches, user.id);
 
-        return { stats, averages: calc.buildAverages(details, user.id) };
+        return { stats, averages: calc.buildAverages(details, user.id), evolution };
     }
 
     function getLoadErrorMessage(error) {
@@ -303,7 +382,11 @@
     }
 
 
-    openStatsLink.addEventListener('click', loadUserStats);
+    document.querySelectorAll('#user-stats, #user-stats-mobile').forEach((button) => {
+        if (button) {
+            button.addEventListener('click', loadUserStats);
+        }
+    });
     retryButton.addEventListener('click', loadUserStats);
 
     showState('loading');

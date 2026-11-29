@@ -47,15 +47,40 @@
         });
     }
 
+    function populateQuickStats(statsData, friendsCount) {
+        const stats = statsData?.stats || {};
+        const values = {
+            total_matches: stats.matches_played ?? 0,
+            total_friends: friendsCount ?? 0,
+            total_wins: stats.wins ?? 0
+        };
+
+        document.querySelectorAll('.ma-quick-stats [data-field]').forEach(element => {
+            const field = element.getAttribute('data-field');
+            if (field === 'level') {
+                const calc = window.pesitoStatsCalc;
+                const xp = Number(statsData?.user?.total_xp ?? 0);
+                element.textContent = calc ? calc.getLevelProgress(xp).level : 1;
+            } else if (values[field] !== undefined) {
+                element.textContent = values[field];
+            }
+        });
+    }
+
     async function loadAccountData() {
         if (state.isLoading) return;
         state.isLoading = true;
         showLoading();
 
         try {
-            const userData = await api.session.getCurrentUser();
+            const [userData, statsData, friends] = await Promise.all([
+                api.session.getCurrentUser(),
+                api.users.getMyStats().catch(() => null),
+                api.friends.getFriends().catch(() => [])
+            ]);
             state.userData = userData;
             populateAccountData(userData);
+            populateQuickStats(statsData, Array.isArray(friends) ? friends.length : 0);
             showDashboard();
         } catch (error) {
             showError("Error al cargar datos de cuenta: " + error.message);
@@ -140,17 +165,101 @@
         }
     }
 
-    const openMyAccountButton = document.querySelector('#my-account');
-    if (openMyAccountButton) {
-        openMyAccountButton.addEventListener('click', (event) => {
-            event.preventDefault();
-            loadAccountData();
-        });
-    }
+    document.querySelectorAll('#my-account, #my-account-mobile').forEach((button) => {
+        if (button) {
+            button.addEventListener('click', (event) => {
+                event.preventDefault();
+                loadAccountData();
+            });
+        }
+    });
 
     const passwordForm = document.querySelector('#ma-password-form');
     if (passwordForm) {
         passwordForm.addEventListener('submit', handlePasswordChange);
+    }
+
+    const editProfileBtn = document.querySelector('#ma-edit-profile');
+    const editProfileBackdrop = document.querySelector('#edit-profile-backdrop');
+    const closeEditProfileBtn = document.querySelector('#close-edit-profile');
+    const editProfileForm = document.querySelector('#ep-form');
+    const epNicknameInput = document.querySelector('#ep-nickname');
+    const epEmailInput = document.querySelector('#ep-email');
+    const epError = document.querySelector('#ep-error');
+    const epSubmitBtn = document.querySelector('#ep-submit');
+
+    function openEditProfile() {
+        const data = state.userData?.data || state.userData?.user || state.userData || {};
+        epNicknameInput.value = data.nickname || '';
+        epEmailInput.value = data.email || '';
+        epError.hidden = true;
+        editProfileBackdrop.classList.remove('hidden');
+        epNicknameInput.focus();
+    }
+
+    function closeEditProfile() {
+        editProfileBackdrop.classList.add('hidden');
+        editProfileForm.reset();
+        epError.hidden = true;
+    }
+
+    function showEditProfileError(message) {
+        epError.hidden = false;
+        epError.textContent = message;
+    }
+
+    async function handleEditProfileSubmit(event) {
+        event.preventDefault();
+
+        const nickname = epNicknameInput.value.trim();
+        const email = epEmailInput.value.trim();
+
+        if (!nickname) {
+            showEditProfileError('El nombre de usuario no puede estar vacío.');
+            return;
+        }
+        if (/\s/.test(nickname)) {
+            showEditProfileError('El nombre de usuario no puede contener espacios.');
+            return;
+        }
+        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+            showEditProfileError('Ingresá un email válido.');
+            return;
+        }
+
+        epSubmitBtn.disabled = true;
+        epSubmitBtn.textContent = 'Guardando...';
+        epError.hidden = true;
+
+        try {
+            await api.users.updateAccount({ nickname, email });
+            alert('Perfil actualizado correctamente.');
+            closeEditProfile();
+            await loadAccountData();
+        } catch (error) {
+            console.error('Error al actualizar perfil:', error);
+            showEditProfileError(error.message || 'No se pudo actualizar el perfil. Intentá de nuevo.');
+        } finally {
+            epSubmitBtn.disabled = false;
+            epSubmitBtn.textContent = 'Guardar cambios';
+        }
+    }
+
+    if (editProfileBtn) {
+        editProfileBtn.addEventListener('click', openEditProfile);
+    }
+    if (closeEditProfileBtn) {
+        closeEditProfileBtn.addEventListener('click', closeEditProfile);
+    }
+    if (editProfileBackdrop) {
+        editProfileBackdrop.addEventListener('click', (event) => {
+            if (event.target === editProfileBackdrop) {
+                closeEditProfile();
+            }
+        });
+    }
+    if (editProfileForm) {
+        editProfileForm.addEventListener('submit', handleEditProfileSubmit);
     }
 
     const deleteAccountButton = document.querySelector('#ma-delete-account');

@@ -156,7 +156,16 @@
     color: white
 }
 
-.see-profile button {
+.see-profile {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.see-profile button,
+.see-profile a {
     background: none;
     border: none;
     background-color: yellow;
@@ -164,11 +173,14 @@
     border-radius: 20px;
     font-family: 'Montserrat';
     font-weight: bold;
+    color: black;
+    text-decoration: none;
     cursor: pointer;
     transition: box-shadow 0.3s ease;
 }
 
-.see-profile button:hover {
+.see-profile button:hover,
+.see-profile a:hover {
     box-shadow: 0 0 20px yellow
 }
 

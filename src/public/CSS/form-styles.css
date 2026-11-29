@@ -339,3 +339,21 @@ input[type="password"]:focus {
 .password-requirements li.met::before {
     content: "●";
 }
+
+/* Nota legal debajo del formulario de registro */
+.legal-note {
+    font-family: "GlacialIndifference";
+    font-size: 0.75rem;
+    color: rgba(255, 255, 255, 0.55);
+    text-align: center;
+    margin-top: 15px;
+}
+
+.legal-note a {
+    color: #e2f500;
+    text-decoration: none;
+}
+
+.legal-note a:hover {
+    text-decoration: underline;
+}

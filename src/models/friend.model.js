@@ -21,12 +21,13 @@ const deleteFriend = async (userId, friendId) => {
 
 const getFriends = async (userId) => {
     const query = `
-    SELECT u.id, u.nickname
+    SELECT u.id, u.nickname, t.name AS profile_team_name
     FROM user_friends uf
-    JOIN users u ON u.id = CASE 
-        WHEN uf.user_id = $1 THEN uf.friend_id 
-        ELSE uf.user_id 
+    JOIN users u ON u.id = CASE
+        WHEN uf.user_id = $1 THEN uf.friend_id
+        ELSE uf.user_id
     END
+    LEFT JOIN teams t ON u.profile_team_id = t.id
     WHERE (uf.user_id = $1 OR uf.friend_id = $1) AND uf.status = 'Active';`
     const result = await pool.query(query, [userId]);
     return result.rows;

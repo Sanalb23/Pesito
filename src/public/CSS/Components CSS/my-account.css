@@ -454,3 +454,31 @@
         font-size: 0.7rem;
     }
 }
+
+/* MODAL EDITAR PERFIL */
+.ep-modal {
+    --ma-yellow: yellow;
+    --ma-card: rgb(31, 31, 31);
+    --ma-card-light: rgb(45, 45, 45);
+    --ma-surface: rgb(70, 70, 68);
+    --ma-muted: rgb(185, 185, 185);
+    --ma-danger: rgb(229, 83, 83);
+    --ma-success: rgb(76, 175, 80);
+
+    color: white;
+    font-family: 'Montserrat', sans-serif;
+}
+
+.ep-modal form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 100%;
+}
+
+.ep-error {
+    color: #e55353;
+    font-size: 13px;
+    font-weight: bold;
+    margin: 0;
+}

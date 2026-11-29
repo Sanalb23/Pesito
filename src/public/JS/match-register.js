@@ -526,7 +526,7 @@
         showStep('loading');
 
         try {
-            const analysis = await api.analysis.analyzePhoto(state.photoFile, Number(selectedGameId));
+            const analysis = await api.matches.analyzePhoto(state.photoFile, Number(selectedGameId));
 
             if (requestId !== state.analysisRequestId) {
                 return;
