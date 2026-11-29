@@ -231,3 +231,108 @@
         grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
     }
 }
+
+/* MODAL EQUIPO FAVORITO */
+.ft-modal {
+    --lt-yellow: yellow;
+    --lt-card: rgb(31, 31, 31);
+    --lt-card-light: rgb(45, 45, 45);
+    --lt-surface: rgb(70, 70, 68);
+    --lt-muted: rgb(185, 185, 185);
+    --lt-loss: rgb(229, 83, 83);
+
+    position: relative;
+    width: 640px;
+    max-width: calc(100vw - 24px);
+    max-height: 85vh;
+    padding: 30px;
+    background-color: rgb(31, 31, 31);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    border-radius: 20px;
+    z-index: 1;
+    box-sizing: border-box;
+    overflow-y: auto;
+    color: white;
+    font-family: 'Montserrat', sans-serif;
+}
+
+.ft-current {
+    color: var(--lt-muted);
+    font-size: 14px;
+}
+
+.ft-current strong {
+    color: yellow;
+}
+
+.ft-picker {
+    width: 100%;
+}
+
+.ft-picker .lt-field select {
+    width: 100%;
+}
+
+.ft-hint {
+    color: var(--lt-muted);
+    font-size: 13px;
+}
+
+.ft-message {
+    color: var(--lt-win, #4caf50);
+    font-size: 13px;
+    font-weight: bold;
+}
+
+.ft-message-error {
+    color: #e55353;
+}
+
+.ft-states {
+    min-height: 20px;
+}
+
+.ft-state {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--lt-muted);
+    font-size: 14px;
+}
+
+.ft-state-error {
+    color: #e55353;
+}
+
+.ft-spin {
+    animation: ft-rotate 1s linear infinite;
+}
+
+@keyframes ft-rotate {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.ft-leagues {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.ft-league {
+    padding: 16px;
+}
+
+.ft-team {
+    cursor: pointer;
+    border: 2px solid transparent;
+    font-family: inherit;
+}
+
+.ft-team-selected {
+    border-color: yellow;
+    box-shadow: 0 0 12px rgba(255, 255, 0, 0.35);
+}

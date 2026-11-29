@@ -297,9 +297,13 @@ const detectMatchStats = async (req, res) => {
             });
         }
 
+        const detail = error?.message || "Error desconocido";
+        console.error("Detalle detectMatchStats:", detail, error?.stack || "");
+
         return res.status(500).json({
             error: "STATS_DETECTION_ERROR",
-            message: "Error al procesar la imagen y detectar las estadísticas del partido"
+            message: "Error al procesar la imagen y detectar las estadísticas del partido",
+            detail
         });
     }
 };

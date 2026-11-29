@@ -15,6 +15,7 @@
     <link rel="stylesheet" href="src/public/CSS/Components CSS/music-player.css">
     <link rel="stylesheet" href="src/public/CSS/Components CSS/leagues-teams.css">
     <link rel="stylesheet" href="src/public/CSS/Components CSS/notifications.css">
+    <link rel="stylesheet" href="src/public/CSS/Components CSS/players.css">
     <link rel="icon" type="image/png" href="src/public/Icons/proevolutionsoccerlogo.ico">
     <link href="https://cdn.jsdelivr.net/npm/phosphor-icons@1.4.2/src/css/icons.min.css" rel="stylesheet">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -52,6 +53,7 @@
                 class="ph ph-chart-bar"></i><span>Estadísticas</span></a>
         <a href="" id="user-friends-mobile" title="Mis amigos"><i class="ph ph-users"></i><span>Amigos</span></a>
         <a href="" id="my-account-mobile" title="Mi cuenta"><i class="ph ph-user-circle"></i><span>Cuenta</span></a>
+        <a href="" id="music-button-mobile" title="Musica"><i class="ph ph-music-note"></i><span>Musica</span></a>
         <a href="#notifications-menu" class="mobile-bell" title="Notificaciones"><i class="ph ph-bell"></i><span class="nav-badge" hidden>0</span></a>
     </nav>
 
@@ -66,6 +68,7 @@
                     <a href="" id="match-register">Registrar partido</a>
                     <a href="" id="user-stats">Mis estadisticas</a>
                     <a href="" id="user-friends">Mis amigos</a>
+                    <a href="" id="favorite-team">Mi equipo favorito</a>
                     <a href="" id="leagues-and-teams">Equipos y ligas</a>
                     <a href="" id="log-out">Cerrar sesion</a>
                 </div>
@@ -404,6 +407,22 @@
                                 <ol class="us-recent-list" id="us-recent-list"></ol>
                             </section>
                         </div>
+
+                        <!-- EVOLUCION DE RESULTADOS -->
+                        <section class="us-card us-evolution" id="us-evolution" hidden>
+                            <div class="us-averages-head">
+                                <h3>Evolución de resultados <small class="us-note" id="us-evolution-note"></small>
+                                </h3>
+                                <ul class="us-legend">
+                                    <li><i class="us-dot us-win"></i>Victoria</li>
+                                    <li><i class="us-dot us-draw"></i>Empate</li>
+                                    <li><i class="us-dot us-loss"></i>Derrota</li>
+                                </ul>
+                            </div>
+                            <div class="us-chart-wrap">
+                                <canvas id="us-evolution-chart"></canvas>
+                            </div>
+                        </section>
 
                         <!-- PROMEDIOS POR PARTIDO -->
                         <section class="us-card us-averages" id="us-averages">
@@ -801,6 +820,108 @@
         </div>
     </div>
 
+    <!-- MODAL PERFIL DE JUGADOR -->
+    <div class="player-backdrop" id="player-profile">
+        <div class="pp-modal">
+            <a href="#" class="menu-buttons back-button pp-close" id="close-player-profile"><i
+                    class="ph ph-arrow-left"></i>&nbsp;Volver</a>
+
+            <div class="pp-header">
+                <div class="pp-avatar">
+                    <img src="src/public/Logos/proevolutionsoccer-fulllogo.png" alt="">
+                </div>
+                <div class="pp-info">
+                    <h2 class="pp-nickname" id="pp-nickname"></h2>
+                    <div class="pp-meta">
+                        <span class="pl-team" id="pp-team"></span>
+                        <span class="pp-since" id="pp-since"></span>
+                    </div>
+                </div>
+            </div>
+
+            <section>
+                <p class="pp-section-title">Estadísticas</p>
+                <div class="pp-stats" id="pp-stats"></div>
+            </section>
+
+            <section class="pl-h2h" id="pp-h2h-section">
+                <p class="pp-section-title">Historial contra ti</p>
+                <div class="pl-h2h-bar" id="pp-h2h-bar"></div>
+                <div class="pl-h2h-legend" id="pp-h2h-legend"></div>
+            </section>
+
+            <section class="pp-compare-section" id="pp-compare-section" hidden>
+                <p class="pp-section-title">Comparación</p>
+                <ul class="us-legend" id="pp-compare-legend"></ul>
+                <div class="us-compare" id="pp-compare-rows"></div>
+            </section>
+
+            <div class="pp-actions">
+                <button type="button" class="analize-button" id="pp-compare">Comparar</button>
+                <button type="button" class="pp-ghost-button" id="pp-register-match">Registrar partido</button>
+                <button type="button" class="pp-danger-button" id="pp-delete-friend" hidden>Eliminar
+                    amigo</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL EQUIPO FAVORITO -->
+    <div class="modal-backdrop hidden" id="favorite-team-backdrop">
+        <div class="ft-modal">
+            <button type="button" class="menu-buttons back-button" id="close-favorite-team"><i
+                    class="ph ph-arrow-left"></i>&nbsp;Volver</button>
+            <div class="friends-modal-title">
+                <h2>Equipo <span>Favorito</span></h2>
+            </div>
+            <p class="ft-current">Tu equipo favorito: <strong id="ft-current-name">Ninguno</strong></p>
+
+            <div class="ft-picker">
+                <label class="lt-field">
+                    <span>Juego</span>
+                    <select id="ft-game-select"></select>
+                </label>
+            </div>
+
+            <p class="ft-hint">Tocá un equipo para elegirlo como tu favorito.</p>
+            <p class="ft-message" id="ft-message" hidden></p>
+
+            <div class="ft-states">
+                <p class="ft-state" id="ft-loading" hidden><i class="ph ph-circle-notch ft-spin"></i> Cargando
+                    equipos...</p>
+                <p class="ft-state ft-state-error" id="ft-error" hidden></p>
+            </div>
+
+            <div class="ft-leagues" id="ft-teams-container"></div>
+        </div>
+    </div>
+
+    <!-- MODAL EDITAR PERFIL -->
+    <div class="modal-backdrop hidden" id="edit-profile-backdrop">
+        <div class="friends-modal ep-modal">
+            <button type="button" class="menu-buttons back-button" id="close-edit-profile"><i
+                    class="ph ph-arrow-left"></i>&nbsp;Volver</button>
+            <div class="friends-modal-title">
+                <h2>Editar <span>Perfil</span></h2>
+            </div>
+            <form id="ep-form" novalidate>
+                <div class="ma-field">
+                    <label for="ep-nickname">Nombre de usuario</label>
+                    <input type="text" id="ep-nickname" name="nickname" maxlength="50"
+                        placeholder="Tu nombre de usuario" autocomplete="username">
+                </div>
+                <div class="ma-field">
+                    <label for="ep-email">Email</label>
+                    <input type="email" id="ep-email" name="email" maxlength="100"
+                        placeholder="tu@email.com" autocomplete="email">
+                </div>
+                <p class="ep-error" id="ep-error" hidden></p>
+                <div class="ma-actions">
+                    <button type="submit" class="analize-button" id="ep-submit">Guardar cambios</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- MODAL DE MUSICA -->
     <div class="modal-backdrop hidden" id="music-backdrop">
         <div class="music-modal">
@@ -848,6 +969,7 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/howler@2.2.4/dist/howler.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
     <script src="src/public/JS/pesito-api.js"></script>
     <script src="src/public/JS/notifications.js"></script>
     <script src="src/public/JS/friends.js"></script>
@@ -856,6 +978,7 @@
     <script src="src/public/JS/user-stats-calc.js"></script>
     <script src="src/public/JS/user-stats.js"></script>
     <script src="src/public/JS/my-account.js"></script>
+    <script src="src/public/JS/favorite-team.js"></script>
     <script src="src/public/JS/my-matches.js"></script>
     <script src="src/public/JS/verify-forms/user-register.js"></script>
     <script src="src/public/JS/soundtrack.js"></script>

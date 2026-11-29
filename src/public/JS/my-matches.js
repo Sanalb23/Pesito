@@ -7,8 +7,12 @@
         filteredMatches: [],
         currentFilter: 'all',
         searchQuery: '',
-        isLoading: false
+        isLoading: false,
+        currentUserId: null,
+        currentUserNickname: ''
     };
+
+    const RESULT_FILTER_MAP = { wins: 'win', draws: 'draw', losses: 'loss' };
 
     function showLoading() {
         document.querySelector('#mm-loading').hidden = false;
@@ -47,24 +51,45 @@
         return { day, month, year };
     }
 
-    function determineResult(match, currentUserId) {
-        if (!currentUserId) return 'draw';
+    function normalizeId(value) {
+        if (value === null || value === undefined || value === '') return null;
+        const num = Number(value);
+        return Number.isNaN(num) ? null : num;
+    }
 
-        const homeGoals = match.home_goals;
-        const awayGoals = match.away_goals;
-        const homeUserId = match.home_user_id;
-        const awayUserId = match.away_user_id;
+    function getUserId(user) {
+        return normalizeId(user?.id ?? user?.user?.id ?? user?.data?.id);
+    }
+
+    // Determina de qué lado jugó el usuario actual: 'home', 'away' o null.
+    function getUserSide(match, currentUserId, currentUserNickname) {
+        const uid = normalizeId(currentUserId);
+        if (uid !== null) {
+            if (normalizeId(match.home_user_id) === uid) return 'home';
+            if (normalizeId(match.away_user_id) === uid) return 'away';
+        }
+
+        if (currentUserNickname) {
+            const nick = String(currentUserNickname).toLowerCase();
+            const homeNick = String(match.home_user_nickname || '').toLowerCase();
+            const awayNick = String(match.away_user_nickname || '').toLowerCase();
+            if (homeNick && homeNick === nick && homeNick !== 'invitado') return 'home';
+            if (awayNick && awayNick === nick && awayNick !== 'invitado') return 'away';
+        }
+
+        return null;
+    }
+
+    function determineResult(match, side) {
+        const homeGoals = Number(match.home_goals);
+        const awayGoals = Number(match.away_goals);
 
         if (homeGoals === awayGoals) return 'draw';
 
-        const userIsHome = homeUserId === currentUserId;
         const homeWon = homeGoals > awayGoals;
-
-        if (userIsHome) {
-            return homeWon ? 'win' : 'loss';
-        } else {
-            return homeWon ? 'loss' : 'win';
-        }
+        if (side === 'home') return homeWon ? 'win' : 'loss';
+        if (side === 'away') return homeWon ? 'loss' : 'win';
+        return 'draw';
     }
 
     function getResultIcon(result) {
@@ -76,12 +101,15 @@
         }
     }
 
-    function createMatchElement(match, result) {
+    function createMatchElement(match, result, side) {
         const matchEl = document.createElement('div');
         matchEl.className = 'mm-match';
 
         const formattedDate = formatDate(match.date);
         const resultIcon = getResultIcon(result);
+
+        const homeLabel = side === 'home' ? 'Vos' : (match.home_user_nickname || 'Invitado');
+        const awayLabel = side === 'away' ? 'Vos' : (match.away_user_nickname || 'Invitado');
 
         matchEl.innerHTML = `
             <div class="mm-match-result mm-${result}">${resultIcon}</div>
@@ -91,7 +119,7 @@
                 </div>
                 <div class="mm-match-details">
                     <span><i class="ph ph-game-controller"></i> ${escapeHtml(match.game_name)}</span>
-                    ${match.rival_name ? `<span><i class="ph ph-user"></i> vs ${escapeHtml(match.rival_name)}</span>` : ''}
+                    <span><i class="ph ph-users"></i> ${escapeHtml(homeLabel)} vs ${escapeHtml(awayLabel)}</span>
                 </div>
             </div>
             <div class="mm-match-date">
@@ -113,17 +141,18 @@
         }
 
         state.filteredMatches.forEach(match => {
-            const result = determineResult(match, state.currentUserId);
-            const matchEl = createMatchElement(match, result);
+            const side = getUserSide(match, state.currentUserId, state.currentUserNickname);
+            const result = determineResult(match, side);
+            const matchEl = createMatchElement(match, result, side);
             container.appendChild(matchEl);
         });
     }
 
     function updateSummary() {
         const total = state.matches.length;
-        const wins = state.matches.filter(m => determineResult(m, state.currentUserId) === 'win').length;
-        const draws = state.matches.filter(m => determineResult(m, state.currentUserId) === 'draw').length;
-        const losses = state.matches.filter(m => determineResult(m, state.currentUserId) === 'loss').length;
+        const wins = state.matches.filter(m => determineResult(m, getUserSide(m, state.currentUserId, state.currentUserNickname)) === 'win').length;
+        const draws = state.matches.filter(m => determineResult(m, getUserSide(m, state.currentUserId, state.currentUserNickname)) === 'draw').length;
+        const losses = state.matches.filter(m => determineResult(m, getUserSide(m, state.currentUserId, state.currentUserNickname)) === 'loss').length;
 
         document.querySelector('[data-field="total"]').textContent = total;
         document.querySelector('[data-field="wins"]').textContent = wins;
@@ -133,17 +162,17 @@
 
     function filterMatches() {
         state.filteredMatches = state.matches.filter(match => {
-            const result = determineResult(match, state.currentUserId);
+            const result = determineResult(match, getUserSide(match, state.currentUserId, state.currentUserNickname));
 
             // Filtro por resultado
-            if (state.currentFilter !== 'all' && result !== state.currentFilter) {
+            if (state.currentFilter !== 'all' && result !== RESULT_FILTER_MAP[state.currentFilter]) {
                 return false;
             }
 
             // Filtro por búsqueda
             if (state.searchQuery) {
                 const query = state.searchQuery.toLowerCase();
-                const matchText = `${match.home_team_name} ${match.away_team_name} ${match.rival_name || ''} ${match.game_name}`.toLowerCase();
+                const matchText = `${match.home_team_name} ${match.away_team_name} ${match.home_user_nickname || ''} ${match.away_user_nickname || ''} ${match.rival_name || ''} ${match.game_name}`.toLowerCase();
                 return matchText.includes(query);
             }
 
@@ -160,12 +189,13 @@
 
         try {
             const [matches, currentUser] = await Promise.all([
-                api.matches.getMatches(),
+                api.matches.getMyMatches(),
                 api.session.getCurrentUser()
             ]);
 
             state.matches = matches;
-            state.currentUserId = currentUser.id;
+            state.currentUserId = getUserId(currentUser);
+            state.currentUserNickname = currentUser?.nickname ?? currentUser?.user?.nickname ?? '';
             state.filteredMatches = matches;
 
             if (matches.length === 0) {
@@ -177,51 +207,7 @@
             }
         } catch (error) {
             console.error('Error al cargar partidos:', error);
-            // DATOS DE EJEMPLO PARA PODER VER LA INTERFAZ
-            const mockMatches = [
-                {
-                    id: 1,
-                    date: '2026-10-15',
-                    home_goals: 3,
-                    away_goals: 1,
-                    home_team_name: 'Real Madrid',
-                    away_team_name: 'FC Barcelona',
-                    game_name: 'PES 5',
-                    home_user_id: 1,
-                    away_user_id: 2,
-                    rival_name: 'Lucho_10'
-                },
-                {
-                    id: 2,
-                    date: '2026-10-14',
-                    home_goals: 2,
-                    away_goals: 2,
-                    home_team_name: 'AC Milan',
-                    away_team_name: 'Inter',
-                    game_name: 'PES 5',
-                    home_user_id: 1,
-                    away_user_id: 3,
-                    rival_name: 'MatiGol'
-                },
-                {
-                    id: 3,
-                    date: '2026-10-13',
-                    home_goals: 0,
-                    away_goals: 2,
-                    home_team_name: 'Boca Juniors',
-                    away_team_name: 'River Plate',
-                    game_name: 'PES 5',
-                    home_user_id: 4,
-                    away_user_id: 1,
-                    rival_name: 'ITsF4CU'
-                }
-            ];
-            state.matches = mockMatches;
-            state.currentUserId = 1;
-            state.filteredMatches = mockMatches;
-            updateSummary();
-            filterMatches();
-            showDashboard();
+            showError('Hubo un problema al cargar tus partidos. Inténtalo de nuevo.');
         } finally {
             state.isLoading = false;
         }
@@ -250,26 +236,22 @@
         }
     }
 
-    const openMyMatchesButton = document.querySelector('#my-matches');
-    if (openMyMatchesButton) {
-        openMyMatchesButton.addEventListener('click', (event) => {
+    document.querySelectorAll('#my-matches, #my-matches-mobile').forEach((button) => {
+        button.addEventListener('click', (event) => {
             event.preventDefault();
             loadMatches();
         });
-    }
+    });
 
     // Cargar partidos cuando se abre la sección
-    const observer = new MutationObserver((mutations) => {
-        mutations.forEach((mutation) => {
-            if (mutation.target === myMatchesMenu && !myMatchesMenu.hidden) {
+    const myMatchesMenu = document.querySelector('.my-matches-menu');
+    if (myMatchesMenu) {
+        const observer = new MutationObserver(() => {
+            if (myMatchesMenu.style.display !== 'none') {
                 loadMatches();
             }
         });
-    });
-
-    const myMatchesMenu = document.querySelector('.my-matches-menu');
-    if (myMatchesMenu) {
-        observer.observe(myMatchesMenu, { attributes: true, attributeFilter: ['hidden'] });
+        observer.observe(myMatchesMenu, { attributes: true, attributeFilter: ['style'] });
     }
 
     const filterButtons = document.querySelectorAll('.mm-filter-btn');

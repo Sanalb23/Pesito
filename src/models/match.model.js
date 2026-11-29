@@ -62,16 +62,14 @@ const create = async (matchData) => {
     return matchResult.rows[0];
 };
 
-const getMatchesByUserId = async (userId, page = 1) => {
-    const limit = 10;
-    const parsedPage = Math.max(1, parseInt(page) || 1);
-    const offset = (parsedPage - 1) * limit;
-
+const getMatchesByUserId = async (userId) => {
     const query = `
         SELECT m.id, u1.id as home_user_id, COALESCE(u1.nickname, 'Invitado') as home_user_nickname,
         t1.name as home_team_name,
         u2.id as away_user_id, COALESCE(u2.nickname, 'Invitado') as away_user_nickname,
         t2.name as away_team_name,
+        g1.name as game_name,
+        CASE WHEN m.home_user_id = $1 THEN u2.nickname ELSE u1.nickname END as rival_name,
         m.home_goals, m.away_goals, m.date
         FROM matches m
         LEFT JOIN users u1 ON m.home_user_id = u1.id
@@ -80,13 +78,13 @@ const getMatchesByUserId = async (userId, page = 1) => {
         INNER JOIN teams_games tg2 ON m.away_team_game_id = tg2.id
         INNER JOIN teams t1 ON tg1.team_id = t1.id
         INNER JOIN teams t2 ON tg2.team_id = t2.id
-        WHERE m.home_user_id = $1 OR m.away_user_id = $1
-        ORDER BY date DESC
-        LIMIT $2
-        OFFSET $3;
+        INNER JOIN games g1 ON tg1.game_id = g1.id
+        WHERE (m.home_user_id = $1 OR m.away_user_id = $1)
+        AND m.active = true
+        ORDER BY m.date DESC;
     `;
 
-    const result = await pool.query(query, [userId, limit, offset]);
+    const result = await pool.query(query, [userId]);
     return result.rows;
 };
 

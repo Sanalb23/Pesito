@@ -433,6 +433,14 @@
 }
 
 
+/* EVOLUCION DE RESULTADOS */
+.us-chart-wrap {
+    position: relative;
+    height: 280px;
+    width: 100%;
+}
+
+
 /* PROMEDIOS POR PARTIDO */
 .us-averages-head {
     display: flex;

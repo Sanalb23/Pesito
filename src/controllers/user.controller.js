@@ -77,6 +77,8 @@ const getUserStats = async (req, res) => {
 
         const stats = await getStatsByUserId(userId);
 
+        delete user.email;
+
         res.status(200).json({
             message: "Estadísticas del usuario obtenidas",
             data: {
@@ -126,7 +128,6 @@ const getUserById = async (req, res) => {
         }
 
         delete user.email;
-        delete user.created_at;
 
         res.status(200).json({
             message: "Usuario obtenido",

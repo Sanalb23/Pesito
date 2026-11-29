@@ -237,7 +237,11 @@ function loadTrackDurations() {
     });
 }
 
-musicButton.addEventListener('click', openMusicModal);
+document.querySelectorAll('#music-button, #music-button-mobile').forEach((button) => {
+    if (button) {
+        button.addEventListener('click', openMusicModal);
+    }
+});
 closeMusicButton.addEventListener('click', closeMusicModal);
 musicBackdrop.addEventListener('click', (event) => {
     if (event.target === musicBackdrop) closeMusicModal();

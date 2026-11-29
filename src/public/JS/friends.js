@@ -27,7 +27,7 @@
                             <img src="src/public/Logos/proevolutionsoccer-fulllogo.png" alt="">
                         </div>
                         <p>${escapeHtml(friend.nickname)}</p>
-                        <span class="pl-team">${friend.favorite_team ? `<i class="ph ph-shield-star"></i>${escapeHtml(friend.favorite_team)}` : 'Sin equipo'}</span>
+                        <span class="pl-team">${friend.profile_team_name ? `<i class="ph ph-shield-star"></i>${escapeHtml(friend.profile_team_name)}` : 'Sin equipo'}</span>
                     </div>
                 </div>
                 <div class="see-profile">
@@ -60,6 +60,7 @@
                     </div>
                 </div>
                 <div class="see-profile">
+                    <a href="#player-profile" data-profile-id="${user.id}">Ver perfil</a>
                     ${statusBadge}
                 </div>
             </div>

@@ -1,63 +1,112 @@
 (function () {
     const api = window.pesitoApi;
-    const calc = window.pesitoStatsCalc;
     const escapeHtml = window.pesitoEscapeHtml;
 
-    const state = {
-        currentUser: null,
-        profileUser: null,
-        profileStats: null,
-        h2hMatches: []
-    };
+    const modal = document.getElementById('player-profile');
+    const nicknameEl = document.getElementById('pp-nickname');
+    const sinceEl = document.getElementById('pp-since');
+    const teamEl = document.getElementById('pp-team');
+    const statsContainer = document.getElementById('pp-stats');
+    const h2hSection = document.getElementById('pp-h2h-section');
+    const h2hBar = document.getElementById('pp-h2h-bar');
+    const h2hLegend = document.getElementById('pp-h2h-legend');
+    const compareBtn = document.getElementById('pp-compare');
+    const compareSection = document.getElementById('pp-compare-section');
+    const compareRows = document.getElementById('pp-compare-rows');
+    const compareLegend = document.getElementById('pp-compare-legend');
+    const registerMatchBtn = document.getElementById('pp-register-match');
+    const deleteFriendBtn = document.getElementById('pp-delete-friend');
+    const closeBtn = document.getElementById('close-player-profile');
+
+    if (!modal) return;
 
     function formatDate(dateString) {
         const date = new Date(dateString);
+        if (Number.isNaN(date.getTime())) {
+            return '';
+        }
         return date.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
     }
 
+    function closeModal() {
+        window.location.hash = '';
+    }
+
+    function resetModal() {
+        nicknameEl.textContent = '';
+        sinceEl.textContent = '';
+        teamEl.textContent = 'Sin equipo';
+        teamEl.classList.add('pl-team-empty');
+        statsContainer.replaceChildren();
+        h2hSection.hidden = true;
+        compareSection.hidden = true;
+        compareTarget = null;
+        myStatsCache = null;
+        deleteFriendBtn.hidden = true;
+    }
+
+    function createStatCard(label, value, className) {
+        const card = document.createElement('div');
+        card.className = `pp-stat${className ? ` ${className}` : ''}`;
+
+        const strong = document.createElement('strong');
+        strong.textContent = value;
+
+        const span = document.createElement('span');
+        span.textContent = label;
+
+        card.append(strong, span);
+        return card;
+    }
+
     function renderProfile(user, stats) {
-        const modal = document.getElementById('player-profile');
-        if (!modal) return;
+        nicknameEl.textContent = user.nickname || 'Jugador';
 
-        // Información básica
-        document.getElementById('pp-nickname').textContent = user.nickname;
-        document.querySelector('.pp-since').textContent = `Miembro desde ${formatDate(user.created_at)}`;
+        const since = formatDate(user.created_at);
+        sinceEl.textContent = since ? `Miembro desde ${since}` : '';
 
-        // Nivel
-        const progress = calc.getLevelProgress(user.total_xp || 0);
-        document.querySelector('.pp-level').textContent = `Nivel ${progress.level}`;
-
-        // Estadísticas
-        if (stats) {
-            const summary = stats.summary;
-            document.querySelector('.pp-stat:nth-child(1) strong').textContent = summary.matches;
-            document.querySelector('.pp-stat:nth-child(2) strong').textContent = summary.wins;
-            document.querySelector('.pp-stat:nth-child(3) strong').textContent = summary.losses;
-            document.querySelector('.pp-stat:nth-child(4) strong').textContent = `${Math.round((summary.wins / summary.matches) * 100)}%`;
+        if (user.profile_team_name) {
+            teamEl.innerHTML = `<i class="ph ph-shield-star"></i>${escapeHtml(user.profile_team_name)}`;
+            teamEl.classList.remove('pl-team-empty');
+        } else {
+            teamEl.textContent = 'Sin equipo';
+            teamEl.classList.add('pl-team-empty');
         }
 
-        // Guardar ID en el modal para referencias futuras
-        modal.dataset.userId = user.id;
+        if (!stats) {
+            return;
+        }
+
+        const cards = [
+            createStatCard('Partidos', stats.matches_played ?? 0),
+            createStatCard('Victorias', stats.wins ?? 0, 'pp-stat-win'),
+            createStatCard('Empates', stats.draws ?? 0),
+            createStatCard('Derrotas', stats.losses ?? 0, 'pp-stat-loss'),
+            createStatCard('% Victorias', `${stats.win_rate ?? 0}%`),
+            createStatCard('Goles a favor', stats.goals_for ?? 0),
+            createStatCard('Goles en contra', stats.goals_against ?? 0),
+            createStatCard('Diferencia', stats.goal_difference ?? 0)
+        ];
+        statsContainer.replaceChildren(...cards);
     }
 
     function renderH2H(currentUserId, profileUserId, matches) {
-        const h2hSection = document.querySelector('.pl-h2h');
-        if (!h2hSection) return;
+        const myId = Number(currentUserId);
+        const otherId = Number(profileUserId);
 
-        // Filtrar partidos entre los dos usuarios
         const h2hMatches = matches.filter(m =>
-            (m.home_user_id === currentUserId && m.away_user_id === profileUserId) ||
-            (m.home_user_id === profileUserId && m.away_user_id === currentUserId)
+            (Number(m.home_user_id) === myId && Number(m.away_user_id) === otherId) ||
+            (Number(m.home_user_id) === otherId && Number(m.away_user_id) === myId)
         );
 
+        h2hSection.hidden = h2hMatches.length === 0;
         if (h2hMatches.length === 0) {
-            h2hSection.innerHTML = '<p class="pp-section-title">No tienes partidos contra este jugador</p>';
             return;
         }
 
         let wins = 0, draws = 0, losses = 0;
         h2hMatches.forEach(match => {
-            const isHome = match.home_user_id === currentUserId;
+            const isHome = Number(match.home_user_id) === myId;
             const myGoals = isHome ? match.home_goals : match.away_goals;
             const rivalGoals = isHome ? match.away_goals : match.home_goals;
 
@@ -71,69 +120,169 @@
         const drawShare = (draws / total) * 100;
         const lossShare = (losses / total) * 100;
 
-        const bar = document.querySelector('.pl-h2h-bar');
-        if (bar) {
-            bar.style.setProperty('--share-win', `${winShare}%`);
-            bar.style.setProperty('--share-draw', `${drawShare}%`);
-            bar.style.setProperty('--share-loss', `${lossShare}%`);
-            bar.innerHTML = `
-                <span class="pl-h2h-mine" style="--share: ${winShare}%"></span>
-                <span class="pl-h2h-draw" style="--share: ${drawShare}%"></span>
-                <span class="pl-h2h-rival" style="--share: ${lossShare}%"></span>
-            `;
+        h2hBar.style.setProperty('--share-win', `${winShare}%`);
+        h2hBar.style.setProperty('--share-draw', `${drawShare}%`);
+        h2hBar.style.setProperty('--share-loss', `${lossShare}%`);
+        h2hBar.replaceChildren(
+            Object.assign(document.createElement('span'), { className: 'pl-h2h-mine', style: `--share: ${winShare}%` }),
+            Object.assign(document.createElement('span'), { className: 'pl-h2h-draw', style: `--share: ${drawShare}%` }),
+            Object.assign(document.createElement('span'), { className: 'pl-h2h-rival', style: `--share: ${lossShare}%` })
+        );
+
+        h2hLegend.textContent = '';
+        const parts = [
+            ['Tú', wins],
+            ['Empates', draws],
+            [nicknameEl.textContent || 'Él', losses]
+        ];
+        parts.forEach(([label, value]) => {
+            const item = document.createElement('span');
+            const strong = document.createElement('strong');
+            strong.textContent = value;
+            item.append(`${label} `, strong);
+            h2hLegend.append(item);
+        });
+    }
+
+    function mergeMatches(...lists) {
+        const seen = new Set();
+        return lists.flat().filter(match => {
+            if (!match || seen.has(match.id)) return false;
+            seen.add(match.id);
+            return true;
+        });
+    }
+
+    let compareTarget = null;
+    let myStatsCache = null;
+
+    function toNumber(value) {
+        const number = Number(value);
+        return Number.isFinite(number) ? number : 0;
+    }
+
+    function percentOf(part, total) {
+        return total > 0 ? (part / total) * 100 : 0;
+    }
+
+    function createCompareRow({ label, mine, rival }) {
+        const total = mine + rival;
+        const mineShare = total > 0 ? percentOf(mine, total) : 50;
+
+        const mineValue = document.createElement('span');
+        mineValue.className = 'us-compare-value us-compare-mine-value';
+        mineValue.textContent = mine;
+
+        const rivalValue = document.createElement('span');
+        rivalValue.className = 'us-compare-value';
+        rivalValue.textContent = rival;
+
+        const labelElement = document.createElement('span');
+        labelElement.className = 'us-compare-label';
+        labelElement.textContent = label;
+
+        const mineBar = document.createElement('span');
+        mineBar.className = 'us-compare-mine';
+
+        const rivalBar = document.createElement('span');
+        rivalBar.className = 'us-compare-rival';
+
+        const bar = document.createElement('div');
+        bar.className = 'us-compare-bar';
+        bar.style.setProperty('--share', `${mineShare}%`);
+        bar.append(mineBar, rivalBar);
+
+        const middle = document.createElement('div');
+        middle.className = 'us-compare-middle';
+        middle.append(labelElement, bar);
+
+        const row = document.createElement('div');
+        row.className = 'us-compare-row';
+        row.append(mineValue, middle, rivalValue);
+        return row;
+    }
+
+    function renderCompareLegend(rivalName) {
+        compareLegend.replaceChildren();
+        [['Tú', 'us-mine'], [rivalName || 'Rival', 'us-rival']].forEach(([label, dotClass]) => {
+            const item = document.createElement('li');
+            const dot = document.createElement('i');
+            dot.className = `us-dot ${dotClass}`;
+            item.append(dot, document.createTextNode(` ${label}`));
+            compareLegend.append(item);
+        });
+    }
+
+    function renderComparison(mineStats, rivalStats, rivalName) {
+        const rows = [
+            { label: 'Partidos', mine: toNumber(mineStats.matches_played), rival: toNumber(rivalStats.matches_played) },
+            { label: 'Victorias', mine: toNumber(mineStats.wins), rival: toNumber(rivalStats.wins) },
+            { label: 'Empates', mine: toNumber(mineStats.draws), rival: toNumber(rivalStats.draws) },
+            { label: 'Derrotas', mine: toNumber(mineStats.losses), rival: toNumber(rivalStats.losses) },
+            { label: '% Victorias', mine: Math.round(toNumber(mineStats.win_rate)), rival: Math.round(toNumber(rivalStats.win_rate)) },
+            { label: 'Goles a favor', mine: toNumber(mineStats.goals_for), rival: toNumber(rivalStats.goals_for) },
+            { label: 'Goles en contra', mine: toNumber(mineStats.goals_against), rival: toNumber(rivalStats.goals_against) }
+        ];
+
+        renderCompareLegend(rivalName);
+        compareRows.replaceChildren(...rows.map(createCompareRow));
+    }
+
+    async function loadComparison() {
+        if (!compareTarget) {
+            compareSection.hidden = true;
+            return;
         }
 
-        const legend = document.querySelector('.pl-h2h-legend');
-        if (legend) {
-            legend.innerHTML = `
-                <span>Tú <strong>${wins}</strong></span>
-                <span>Empates <strong>${draws}</strong></span>
-                <span>${escapeHtml(state.profileUser?.nickname) || 'Él'} <strong>${losses}</strong></span>
-            `;
+        compareSection.hidden = false;
+        compareRows.textContent = 'Cargando comparación...';
+
+        try {
+            if (!myStatsCache) {
+                const myData = await api.users.getMyStats();
+                myStatsCache = myData.stats || {};
+            }
+            renderComparison(myStatsCache, compareTarget.stats || {}, compareTarget.nickname);
+        } catch (error) {
+            console.error('Error al cargar la comparación:', error);
+            compareRows.textContent = 'No se pudo cargar la comparación.';
         }
     }
 
     async function loadProfile(userId) {
+        resetModal();
+        modal.dataset.userId = userId;
+
         try {
-            const [user, stats, currentUser] = await Promise.all([
-                api.users.getUserById(userId),
+            const [profileData, currentUser, myMatches, theirMatches] = await Promise.all([
                 api.users.getUserStats(userId),
-                api.session.getCurrentUser()
+                api.session.getCurrentUser(),
+                api.users.getMyMatches(),
+                api.matches.getMatchesByUserId(userId).catch(() => [])
             ]);
 
-            state.profileUser = user;
-            state.profileStats = stats;
-            state.currentUser = currentUser;
+            const user = profileData.user;
+            const stats = profileData.stats;
 
             renderProfile(user, stats);
+            compareTarget = { nickname: user.nickname || 'Rival', stats };
 
-            // Cargar partidos H2H
-            const myMatches = await api.users.getMyMatches();
-            renderH2H(currentUser.id, userId, myMatches);
+            const allMatches = mergeMatches(myMatches, theirMatches);
+            renderH2H(currentUser.id, userId, allMatches);
 
-            // Verificar estado de amistad
             const friendshipStatus = await api.friends.getFriendshipStatus(userId);
-            const deleteBtn = document.querySelector('.pp-danger-button');
-            if (deleteBtn) {
-                if (friendshipStatus.status === 'active') {
-                    deleteBtn.textContent = 'Eliminar amigo';
-                    deleteBtn.classList.remove('hidden');
-                } else {
-                    deleteBtn.classList.add('hidden');
-                }
-            }
-
+            deleteFriendBtn.hidden = friendshipStatus.status !== 'active';
         } catch (error) {
             console.error('Error al cargar perfil:', error);
-            alert(`Error al cargar el perfil: ${error.message || 'intentá de nuevo.'}`);
+            nicknameEl.textContent = 'No se pudo cargar el perfil';
+            sinceEl.textContent = error.message || '';
         }
     }
 
-    // Abrir perfil desde enlaces
+    // Abrir perfil desde enlaces (el modal se muestra por CSS :target)
     document.addEventListener('click', (e) => {
         const profileLink = e.target.closest('a[href="#player-profile"]');
         if (profileLink) {
-            e.preventDefault();
             const userId = profileLink.dataset.profileId;
             if (userId) {
                 loadProfile(userId);
@@ -142,54 +291,28 @@
     });
 
     // Cerrar modal
-    const closeBtn = document.getElementById('close-player-profile');
     if (closeBtn) {
         closeBtn.addEventListener('click', (e) => {
             e.preventDefault();
-            const modal = document.getElementById('player-profile');
-            if (modal) {
-                modal.classList.add('hidden');
-            }
-        });
-    }
-
-    // Botón de eliminar amigo
-    const deleteFriendBtn = document.querySelector('.pp-danger-button');
-    if (deleteFriendBtn) {
-        deleteFriendBtn.addEventListener('click', async () => {
-            const modal = document.getElementById('player-profile');
-            const userId = modal?.dataset.userId;
-            if (!userId) return;
-
-            if (!confirm('¿Estás seguro de que quieres eliminar a este amigo?')) return;
-
-            try {
-                await api.friends.deleteFriend(userId);
-                alert('Amigo eliminado.');
-                deleteFriendBtn.classList.add('hidden');
-            } catch (error) {
-                console.error('Error al eliminar amigo:', error);
-                alert(`Error al eliminar al amigo: ${error.message || 'intentá de nuevo.'}`);
-            }
+            closeModal();
         });
     }
 
     // Botón de comparar estadísticas
-    const compareBtn = document.querySelector('.pp-actions .analize-button');
     if (compareBtn) {
         compareBtn.addEventListener('click', () => {
-            alert('La comparación de estadísticas estará disponible pronto.');
+            if (compareSection.hidden) {
+                loadComparison();
+            } else {
+                compareSection.hidden = true;
+            }
         });
     }
 
     // Botón de registrar partido
-    const registerMatchBtn = document.querySelector('.pp-ghost-button');
     if (registerMatchBtn) {
         registerMatchBtn.addEventListener('click', () => {
-            const modal = document.getElementById('player-profile');
-            if (modal) {
-                modal.classList.add('hidden');
-            }
+            closeModal();
             const registerBtn = document.getElementById('match-register');
             if (registerBtn) {
                 registerBtn.click();

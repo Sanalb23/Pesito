@@ -66,7 +66,7 @@
             const rivalGoals = isHome ? match.away_goals : match.home_goals;
             const myTeam = isHome ? match.home_team_name : match.away_team_name;
             const rivalTeam = isHome ? match.away_team_name : match.home_team_name;
-            const rivalName = isHome ? match.away_nickname : match.home_nickname;
+            const rivalName = isHome ? match.away_user_nickname : match.home_user_nickname;
 
             goalsFor += myGoals;
             goalsAgainst += rivalGoals;
@@ -123,7 +123,7 @@
             const myGoals = isHome ? match.home_goals : match.away_goals;
             const rivalGoals = isHome ? match.away_goals : match.home_goals;
             const myTeam = isHome ? match.home_team_name : match.away_team_name;
-            const rivalName = isHome ? match.away_nickname : match.home_nickname;
+            const rivalName = isHome ? match.away_user_nickname : match.home_user_nickname;
             const diff = myGoals - rivalGoals;
 
             if (diff > maxGoalDiff && diff > 0) {
@@ -146,7 +146,7 @@
                 rival_goals: isHome ? match.away_goals : match.home_goals,
                 team_name: isHome ? match.home_team_name : match.away_team_name,
                 rival_team_name: isHome ? match.away_team_name : match.home_team_name,
-                rival_nickname: isHome ? match.away_nickname : match.home_nickname
+                rival_nickname: isHome ? match.away_user_nickname : match.home_user_nickname
             };
         });
 
@@ -170,6 +170,32 @@
             recent_matches: recentMatches,
             averageMatchIds: recentMatches.slice(-8).map(m => m.id)
         };
+    }
+
+    function buildEvolution(matches, userId, limit = 15) {
+        if (!matches || matches.length === 0 || userId === undefined || userId === null) {
+            return { labels: [], points: [], results: [] };
+        }
+
+        const recent = matches.slice(0, limit).reverse();
+        let cumulative = 0;
+        const labels = [];
+        const points = [];
+        const results = [];
+
+        recent.forEach(match => {
+            const isHome = match.home_user_id === userId;
+            const myGoals = isHome ? match.home_goals : match.away_goals;
+            const rivalGoals = isHome ? match.away_goals : match.home_goals;
+            const result = determineResult(myGoals, rivalGoals);
+
+            cumulative += result === 'win' ? 1 : result === 'loss' ? -1 : 0;
+            labels.push(match.date || '');
+            points.push(cumulative);
+            results.push(result);
+        });
+
+        return { labels, points, results };
     }
 
     function buildAverages(matchDetails, userId) {
@@ -223,6 +249,7 @@
         getLevelProgress,
         determineResult,
         buildUserStats,
+        buildEvolution,
         buildAverages
     };
 })();
