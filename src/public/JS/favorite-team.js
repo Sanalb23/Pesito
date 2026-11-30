@@ -74,10 +74,6 @@
         const logoWrap = document.createElement('div');
         logoWrap.className = 'lt-team-logo';
 
-        const fallbackIcon = document.createElement('i');
-        fallbackIcon.className = 'ph ph-shield';
-        logoWrap.appendChild(fallbackIcon);
-
         if (team.logo_url) {
             const img = document.createElement('img');
             img.src = team.logo_url;
@@ -85,6 +81,10 @@
             img.loading = 'lazy';
             img.addEventListener('error', () => img.remove());
             logoWrap.appendChild(img);
+        } else {
+            const fallbackIcon = document.createElement('i');
+            fallbackIcon.className = 'ph ph-shield';
+            logoWrap.appendChild(fallbackIcon);
         }
 
         const name = document.createElement('span');
