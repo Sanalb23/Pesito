@@ -126,7 +126,6 @@ const getUserById = async (req, res) => {
         }
 
         delete user.email;
-        delete user.created_at;
 
         res.status(200).json({
             message: "Usuario obtenido",
