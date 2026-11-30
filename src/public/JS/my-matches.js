@@ -104,6 +104,7 @@
     function createMatchElement(match, result, side) {
         const matchEl = document.createElement('div');
         matchEl.className = 'mm-match';
+        matchEl.dataset.matchId = String(match.id);
 
         const formattedDate = formatDate(match.date);
         const resultIcon = getResultIcon(result);

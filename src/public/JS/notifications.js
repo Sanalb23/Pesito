@@ -87,7 +87,7 @@
         }
 
         return `
-            <li class="nt-item ${isMatch ? 'nt-kind-match' : ''} ${isFriend ? 'nt-kind-friend' : ''} ${isUnread ? 'nt-unread' : ''}" data-notification-id="${notification.id}">
+            <li class="nt-item ${isMatch ? 'nt-kind-match' : ''} ${isFriend ? 'nt-kind-friend' : ''} ${isUnread ? 'nt-unread' : ''}" data-notification-id="${notification.id}"${isMatch ? ` data-match-id="${notification.match_id}"` : ''}>
                 <span class="nt-icon">${icon}</span>
                 <div class="nt-body">
                     <p class="nt-text">${escapeHtml(buildNotificationText(notification))}</p>

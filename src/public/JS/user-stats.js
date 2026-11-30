@@ -169,6 +169,7 @@
 
         const item = document.createElement('li');
         item.className = 'us-match';
+        item.dataset.matchId = String(match.id);
 
         const chip = document.createElement('span');
         chip.className = `us-chip ${style.className}`;

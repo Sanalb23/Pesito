@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="src/public/CSS/Components CSS/user-stats.css">
     <link rel="stylesheet" href="src/public/CSS/Components CSS/my-account.css">
     <link rel="stylesheet" href="src/public/CSS/Components CSS/my-matches.css">
+    <link rel="stylesheet" href="src/public/CSS/Components CSS/match-detail.css">
     <link rel="stylesheet" href="src/public/CSS/Components CSS/music-player.css">
     <link rel="stylesheet" href="src/public/CSS/Components CSS/leagues-teams.css">
     <link rel="stylesheet" href="src/public/CSS/Components CSS/notifications.css">
@@ -962,6 +963,15 @@
         </div>
     </div>
 
+    <!-- DETALLE DE PARTIDO -->
+    <div class="match-detail-backdrop hidden" id="match-detail-backdrop">
+        <div class="md-modal">
+            <a href="#" class="menu-buttons back-button md-close" id="close-match-detail"><i
+                    class="ph ph-arrow-left"></i>&nbsp;Volver</a>
+            <div class="md-body" id="md-body"></div>
+        </div>
+    </div>
+
     <script src="https://cdn.jsdelivr.net/npm/howler@2.2.4/dist/howler.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
     <script src="src/public/JS/pesito-api.js"></script>
@@ -974,6 +984,7 @@
     <script src="src/public/JS/my-account.js"></script>
     <script src="src/public/JS/favorite-team.js"></script>
     <script src="src/public/JS/my-matches.js"></script>
+    <script src="src/public/JS/match-detail.js"></script>
     <script src="src/public/JS/verify-forms/user-register.js"></script>
     <script src="src/public/JS/soundtrack.js"></script>
     <script src="src/public/JS/leagues-teams.js"></script>
