@@ -65,9 +65,9 @@
         const card = document.createElement('button');
         card.type = 'button';
         card.className = 'lt-team ft-team';
-        card.dataset.teamId = team.team_id;
+        card.dataset.teamId = team.id;
 
-        if (Number(team.team_id) === state.currentTeamId) {
+        if (Number(team.id) === state.currentTeamId) {
             card.classList.add('ft-team-selected');
         }
 
